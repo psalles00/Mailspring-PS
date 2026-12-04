@@ -43,12 +43,12 @@ if (typeof process.setFdLimit === 'function') {
 }
 
 const setupConfigDir = args => {
-  let dirname = 'Mailspring';
+  let dirname = 'Mailspring PS';
   if (args.devMode) {
-    dirname = 'Mailspring-dev';
+    dirname = 'Mailspring PS-dev';
   }
   if (args.specMode) {
-    dirname = 'Mailspring-spec';
+    dirname = 'Mailspring PS-spec';
   }
 
   // Check if a custom config dir was provided via --config-dir-path

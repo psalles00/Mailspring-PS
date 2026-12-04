@@ -35,6 +35,10 @@ export default class AutoUpdateManager extends EventEmitter {
     this.specMode = specMode;
     this.preferredChannel = preferredChannel;
 
+    if (process.platform === 'darwin') {
+      this.setState(UnsupportedState);
+      return;
+    }
     this.updateFeedURL();
     this.config.onDidChange('identity.id', this.updateFeedURL);
 
@@ -167,6 +171,7 @@ export default class AutoUpdateManager extends EventEmitter {
   }
 
   check({ hidePopups }: { hidePopups?: boolean } = {}) {
+    if (this.state === UnsupportedState || !autoUpdater) return;
     this.updateFeedURL();
     if (!hidePopups) {
       autoUpdater.once('update-not-available', this.onUpdateNotAvailable);

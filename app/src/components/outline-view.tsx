@@ -10,6 +10,7 @@ export interface IOutlineViewItem {
   id?: string;
   title?: string;
   iconName?: string;
+  iconColor?: string;
   /** Drawn instead when there's no `iconName`, e.g. an SVGIcons icon. */
   icon?: React.ReactNode;
   name?: string;

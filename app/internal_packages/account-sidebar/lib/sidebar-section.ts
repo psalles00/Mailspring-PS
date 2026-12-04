@@ -9,14 +9,34 @@ import {
   Account,
   CategoryStore,
   Label,
+  MailboxPerspective,
   ExtensionRegistry,
   RegExpUtils,
   localized,
 } from 'mailspring-exports';
 
+import { gmailInboxTabs } from './gmail-inbox-tabs';
 import SidebarItem, { createCategory } from './sidebar-item';
 import * as SidebarActions from './sidebar-actions';
 import { ISidebarSection, ISidebarItem } from './types';
+
+let labelColors: Record<string, Record<string, {color?: string; hidden: boolean}>>;
+function settingsForLabel(account: Account, path: string) {
+  if (account.provider !== 'gmail') return undefined;
+  if (!labelColors) {
+    try {
+      labelColors = JSON.parse(
+        require('fs').readFileSync(
+          require('path').join(AppEnv.getConfigDirPath(), 'gmail-label-colors.json'),
+          'utf8'
+        )
+      );
+    } catch {
+      labelColors = {};
+    }
+  }
+  return labelColors[account.emailAddress.toLowerCase()]?.[path];
+}
 
 function isSectionCollapsed(title: string) {
   if (AppEnv.savedState.sidebarKeysCollapsed[title] !== undefined) {
@@ -75,6 +95,7 @@ class SidebarSection {
         }
       });
 
+    items.splice(1, 0, ...gmailInboxTabs(account));
     return {
       title: account.label,
       items,
@@ -115,7 +136,12 @@ class SidebarSection {
           return;
         }
         children.push(
-          SidebarItem.forCategories([cat], { name: acc.label, editable: false, deletable: false })
+          SidebarItem.forCategories([cat], {
+            name: acc.label,
+            editable: false,
+            deletable: false,
+            children: cat.role === 'inbox' ? gmailInboxTabs(acc) : [],
+          })
         );
       });
 
@@ -185,6 +211,7 @@ class SidebarSection {
     // Inbox.FolderB
     //
     const items: ISidebarItem[] = [];
+    const hiddenItems: ISidebarItem[] = [];
     const seenItems: { [key: string]: ISidebarItem } = {};
     for (const category of CategoryStore.userCategories(account)) {
       // https://regex101.com/r/jK8cC2/1
@@ -203,17 +230,26 @@ class SidebarSection {
         }
       }
 
+      const settings = settingsForLabel(account, category.displayName);
       if (parent) {
         const itemDisplayName = category.displayName.substr(parentKey.length + 1);
         item = SidebarItem.forCategories([category], { name: itemDisplayName });
         parent.children.push(item);
       } else {
         item = SidebarItem.forCategories([category]);
-        items.push(item);
+        (settings?.hidden ? hiddenItems : items).push(item);
       }
+      item.iconColor = settings?.color;
       seenItems[itemKey] = item;
     }
 
+    if (hiddenItems.length) {
+      const id = account.id + '-hidden-labels';
+      const toggle = () => SidebarActions.setKeyCollapsed(id, !(AppEnv.savedState.sidebarKeysCollapsed[id] ?? true));
+      items.push(SidebarItem.forPerspective(id, MailboxPerspective.forNothing(), {
+        name: 'Mais', children: hiddenItems, onSelect: toggle, onCollapseToggled: toggle,
+      }));
+    }
     const inbox = CategoryStore.getInboxCategory(account);
     let iconName = null;
 

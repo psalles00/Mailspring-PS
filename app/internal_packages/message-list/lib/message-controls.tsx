@@ -13,6 +13,7 @@ import {
 } from 'mailspring-exports';
 import { RetinaImg, ButtonDropdown, Menu } from 'mailspring-component-kit';
 import { developerToolsAvailable } from '../../../src/developer-tools';
+import OpenBotEmailButton from './openbot-email-button';
 
 interface MessageControlsProps {
   thread: Thread;
@@ -217,6 +218,9 @@ export default class MessageControls extends React.Component<MessageControlsProp
     const items = this._items();
     return (
       <div className="message-actions-wrap" onClick={(e) => e.stopPropagation()}>
+        {process.platform === 'darwin' && !this.props.message.draft && (
+          <OpenBotEmailButton key={this.props.message.id} message={this.props.message} />
+        )}
         <ButtonDropdown
           primaryItem={<RetinaImg name={items[0].image} mode={RetinaImg.Mode.ContentIsMask} />}
           primaryTitle={items[0].name}

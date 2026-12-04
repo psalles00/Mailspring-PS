@@ -361,6 +361,7 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
           <div className="icon">
             <RetinaImg
               name={item.iconName}
+              style={item.iconColor ? { backgroundColor: item.iconColor } : undefined}
               fallback={'folder.png'}
               mode={RetinaImg.Mode.ContentIsMask}
             />

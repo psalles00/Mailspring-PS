@@ -37,6 +37,8 @@ import { MailsyncProcess } from '../mailsync-process';
 import Config from '../config';
 import { registerQuickpreviewIPCHandlers } from './quickpreview-ipc';
 import { registerLocalAIIPCHandlers } from './local-ai-service';
+import { OPENBOT_EMAIL_CHANNEL } from '../openbot-email';
+import { analyzeEmailWithOpenBot } from './openbot-email';
 import { registerViewSessionIPCHandlers } from './view-sessions';
 import { guardAuxiliaryWindowNavigation } from './auxiliary-window-guard';
 import { onFromMailspringWindows, handleFromMailspringWindows } from './trusted-ipc';
@@ -977,6 +979,10 @@ export default class Application extends EventEmitter {
     registerQuickpreviewIPCHandlers(ipcMain);
     registerNotificationIPCHandlers(ipcMain);
     registerViewSessionIPCHandlers(ipcMain);
+    handleFromMailspringWindows(ipcMain, OPENBOT_EMAIL_CHANNEL, (event, request: unknown) => {
+      if (event.senderFrame !== event.sender.mainFrame) return 'unavailable';
+      return analyzeEmailWithOpenBot(request);
+    });
     registerLocalAIIPCHandlers(ipcMain, {
       configDirPath: this.configDirPath,
       config: this.config,
