@@ -17,6 +17,7 @@ const tabs = {
 };
 
 class GmailTabSubscription extends MutableQuerySubscription<Thread> {
+  private viewport = { start: 0, end: 0 };
   private stop: () => void;
   private pending = true;
   private searchId = Utils.generateTempId();
@@ -26,18 +27,25 @@ class GmailTabSubscription extends MutableQuerySubscription<Thread> {
     category: string
   ) {
     super(null, { emitResultSet: true });
+    const pageResults = this.replaceRange;
+    this.replaceRange = (viewport) => {
+      this.viewport = viewport;
+      pageResults(viewport);
+    };
     this.stop = Actions.remoteSearchResultReceived.listen((result) => {
-      if (result.id !== this.searchId || result.accountId !== accountId || !result.done) return;
-      this.pending = false;
-      if (Object.keys(result.errors || {}).length) {
+      if (result.id !== this.searchId || result.accountId !== accountId) return;
+      this.pending = !result.done;
+      if (result.error || result.errors?.length) {
         AppEnv.showErrorDialog('Falha ao consultar a categoria no Gmail.');
         return;
       }
+      if (!Array.isArray(result.threadIds)) return;
       const ids = result.threadIds.length ? result.threadIds : ['no-matches'];
       this.replaceQuery(
         DatabaseStore.findAll<Thread>(Thread)
           .where({ accountId, id: ids })
           .order(Thread.attributes.lastMessageReceivedTimestamp.descending())
+          .page(this.viewport.start, this.viewport.end)
       );
     });
     AppEnv.mailsyncBridge.sendMessageToAccount(accountId, {
